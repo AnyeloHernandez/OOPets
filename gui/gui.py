@@ -5,6 +5,7 @@ WINDOW_WIDTH = 640
 WINDOW_HEIGHT = 512
 
 HEART_LINGER_TIME_MS = 1000
+SPEECH_TIME_MS = 2500
 TICK_TIME_MS = 10000
 
 
@@ -27,6 +28,8 @@ class OOPetApp(Tk):
         self.pet_happiness_label = None
         self.pet_image_id = None  # Holds a reference to the pet image
         self.pet_image = None
+        self.speech_timer = None
+        self.bind("<Button-1>", self.dismiss_speech_elsewhere, add="+")
         self.__hearts = []  # Holds each visible heart
         
         self.tick()
@@ -91,8 +94,34 @@ class OOPetApp(Tk):
 
         if self.controller:
             self.controller.handle_pet()
-            # Handle mood change on controller
-            pass
+
+    def dismiss_speech_elsewhere(self, event):
+        if event.widget != self.canvas or self.pet_image_id not in self.canvas.find_withtag("current"):
+            self.hide_speech()
+
+    def hide_speech(self):
+        if self.speech_timer is not None:
+            self.after_cancel(self.speech_timer)
+            self.speech_timer = None
+        self.canvas.delete("speech")
+
+    def show_speech(self, message):
+        self.hide_speech()
+        center = WINDOW_WIDTH // 2
+        text = self.canvas.create_text(
+            center, 24, text=message, width=320, justify="center",
+            anchor="n", fill="#25233d", tags="speech"
+        )
+        left, top, right, bottom = self.canvas.bbox(text)
+        # Size the bubble to the actual text, with a tail pointing at the pet.
+        bubble = self.canvas.create_polygon(
+            left - 14, top - 8, right + 14, top - 8,
+            right + 14, bottom + 8, center + 8, bottom + 8,
+            center, bottom + 17, center - 8, bottom + 8, left - 14, bottom + 8,
+            fill="white", outline="#51486b", tags="speech"
+        )
+        self.canvas.tag_lower(bubble, text)
+        self.speech_timer = self.after(SPEECH_TIME_MS, self.hide_speech)
 
     def update_pet_name_label(self, name):
         self.pet_name_label.config(text=name)
@@ -116,7 +145,8 @@ class OOPetApp(Tk):
         heart = PhotoImage(file="pets/media/color_heart.png")
 
         # Paint the heart to the Canvas
-        heart_id = self.canvas.create_image(x, y, image=heart, anchor="center")
+        # Let repeated clicks pass through the temporary heart to the pet.
+        heart_id = self.canvas.create_image(x, y, image=heart, anchor="center", state="disabled")
 
         # Store the heart temporarily (prevents garbage collection)
         self.__hearts.append((heart_id, heart))

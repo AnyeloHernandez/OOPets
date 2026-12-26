@@ -24,10 +24,12 @@ class LogicController():
         self.pet_collection.add_pet(soot)
 
     def handle_previous_pet(self):
+        self.view.hide_speech()
         self.pet_collection.previous_pet()
         self.update_view()
 
     def handle_next_pet(self):
+        self.view.hide_speech()
         self.pet_collection.next_pet()
         self.update_view()
 
@@ -54,7 +56,9 @@ class LogicController():
         if current_pet:
             current_pet.pet()
             self.update_view()
-            print(f"Petting {current_pet.get_name()}: {current_pet.speak()}")              
+            message = current_pet.speak()
+            self.view.show_speech(message)
+            print(f"Petting {current_pet.get_name()}: {message}")
 
     def update_view(self):
         pet = self.pet_collection.get_current_pet()
